@@ -1,0 +1,42 @@
+# FastAPI and Server
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+slowapi==0.1.9
+
+# Database
+pymongo==4.10.1
+
+# Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.1.2
+
+# Validation
+pydantic==2.10.3
+pydantic-settings==2.6.1
+email-validator==2.1.0
+
+# AI and LLM
+google-cloud-aiplatform==1.38.1
+google-generativeai==0.8.3
+langchain==0.3.9
+langchain-google-genai==2.0.6
+langchain-community==0.3.9
+langgraph==0.2.53
+
+# Vector Database
+chromadb==0.4.22
+
+# Document Processing
+pypdf==3.17.4
+python-docx==1.1.2
+openpyxl==3.1.2
+
+# Utilities
+python-dotenv==1.0.1
+httpx==0.26.0
+aiofiles==24.1.0
+
+# CORS
+starlette==0.35.1
