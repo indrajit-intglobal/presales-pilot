@@ -84,19 +84,10 @@ export function ActivityFeed({ projectId, limit = 20, className }: ActivityFeedP
     const fetchActivities = async () => {
         setIsLoading(true);
         try {
-            const { data, error } = await analyticsApi.activity(limit);
+            const { data, error } = await analyticsApi.activity(limit, projectId);
 
             if (data?.activities) {
-                let filtered = data.activities;
-
-                // Filter by project if specified
-                if (projectId) {
-                    filtered = data.activities.filter(
-                        (a: Activity) => a.target_id === projectId || a.target_type === 'project'
-                    );
-                }
-
-                setActivities(filtered);
+                setActivities(data.activities);
             }
         } catch (err) {
             console.error('Failed to fetch activities:', err);

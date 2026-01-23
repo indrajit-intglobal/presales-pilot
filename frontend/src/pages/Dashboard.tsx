@@ -299,19 +299,21 @@ export default function DashboardPage() {
           return (
             <Card
               key={kpi.title}
-              className="card-interactive relative overflow-hidden animate-slide-up"
+              className="card-interactive relative overflow-hidden animate-slide-up border-none shadow-md group"
               style={{ animationDelay: `${(index + 1) * 100}ms` }}
             >
-              <div className={cn('absolute inset-0 bg-gradient-to-br opacity-50', kpi.gradient)} />
-              <CardContent className="p-6 relative">
-                <div className="flex items-start justify-between">
-                  <div className="p-3 rounded-xl bg-card shadow-md">
+              <div className={cn('absolute inset-0 bg-gradient-to-br opacity-5 transition-opacity duration-300 group-hover:opacity-10', kpi.gradient)} />
+              <CardContent className="p-6 relative z-10">
+                <div className="flex items-start justify-between mb-4">
+                  <div className={cn("p-3 rounded-2xl shadow-sm bg-background/50 backdrop-blur-sm ring-1 ring-inset ring-white/10")}>
                     <Icon className="h-5 w-5 text-foreground" />
                   </div>
                   <div
                     className={cn(
-                      'flex items-center gap-1 text-sm font-bold px-2 py-1 rounded-full',
-                      kpi.change > 0 ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive'
+                      'flex items-center gap-1 text-[13px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm border',
+                      kpi.change > 0
+                        ? 'bg-success/10 text-success border-success/20'
+                        : 'bg-destructive/10 text-destructive border-destructive/20'
                     )}
                   >
                     {kpi.change > 0 ? (
@@ -322,9 +324,11 @@ export default function DashboardPage() {
                     {Math.abs(kpi.change)}%
                   </div>
                 </div>
-                <div className="mt-4">
-                  <p className="text-3xl font-bold text-foreground">{kpi.value}</p>
-                  <p className="text-sm text-muted-foreground mt-1 font-medium">{kpi.title}</p>
+                <div>
+                  <p className="text-[32px] font-bold tracking-tight text-foreground leading-none mb-1">{kpi.value}</p>
+                  <p className="text-sm text-muted-foreground font-medium flex items-center gap-2">
+                    {kpi.title}
+                  </p>
                 </div>
               </CardContent>
             </Card>

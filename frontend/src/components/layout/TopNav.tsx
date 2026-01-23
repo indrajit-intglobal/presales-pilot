@@ -49,7 +49,7 @@ export function TopNav() {
 
   return (
     <>
-      <header className="h-[72px] border-b border-border bg-card/80 backdrop-blur-xl px-6 flex items-center justify-between sticky top-0 z-50">
+      <header className="h-[72px] border-b border-border/60 bg-background/80 backdrop-blur-xl px-8 flex items-center justify-between sticky top-0 z-50 transition-all duration-300">
         {/* Logo */}
         <div className="flex items-center gap-3 group cursor-pointer">
           <div className="relative">

@@ -261,32 +261,37 @@ export function ValuePropositionGenerator({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-secondary/20 to-secondary/5">
-              <Target className="h-5 w-5 text-secondary" />
-            </div>
-            <div>
-              <DialogTitle className="text-xl">Value Proposition Generator</DialogTitle>
-              <DialogDescription>
-                Generate compelling value propositions tailored to {clientName}
-              </DialogDescription>
+      <DialogContent className="sm:max-w-[90vw] lg:max-w-5xl max-h-[85vh] overflow-hidden flex flex-col p-0">
+        <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-card via-card to-muted/20">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-gradient-to-br from-secondary/20 via-secondary/10 to-secondary/5 shadow-sm">
+                <Target className="h-5 w-5 text-secondary" />
+              </div>
+              <div>
+                <DialogTitle className="text-lg font-bold tracking-tight">Value Proposition Generator</DialogTitle>
+                <DialogDescription className="text-sm mt-0.5">
+                  Generate compelling value propositions tailored to {clientName}
+                </DialogDescription>
+              </div>
             </div>
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+        <div className="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-2 gap-6 px-6 py-5">
           {/* Input Panel */}
-          <div className="space-y-5 overflow-y-auto pr-2">
+          <div className="space-y-4 overflow-y-auto pr-3">
             {/* Pain Points */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Client Pain Points</Label>
+              <div className="flex items-baseline justify-between">
+                <Label className="text-sm font-semibold">Client Pain Points</Label>
+                <span className="text-[10px] text-muted-foreground">Key challenges</span>
+              </div>
               <Textarea
                 placeholder="Enter client challenges (one per line)...&#10;- Legacy systems causing delays&#10;- High operational costs&#10;- Lack of real-time insights"
                 value={painPoints}
                 onChange={(e) => setPainPoints(e.target.value)}
-                className="min-h-[120px] resize-none"
+                className="min-h-[100px] resize-none font-mono text-xs leading-relaxed"
               />
               {requirements.length > 0 && (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -298,17 +303,20 @@ export function ValuePropositionGenerator({
 
             {/* INT Capabilities */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">INT Capabilities to Highlight</Label>
+              <div className="flex items-baseline justify-between">
+                <Label className="text-sm font-semibold">Highlight Capabilities</Label>
+                <span className="text-[10px] text-muted-foreground">{selectedCapabilities.length} selected</span>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {intCapabilities.map((cap) => (
                   <Badge
                     key={cap}
                     variant="outline"
                     className={cn(
-                      'cursor-pointer transition-all hover:border-primary/50',
+                      'cursor-pointer transition-all duration-200 px-2.5 py-1 text-xs hover:scale-105',
                       selectedCapabilities.includes(cap)
-                        ? 'bg-primary/10 text-primary border-primary/30'
-                        : 'bg-muted/50 text-muted-foreground'
+                        ? 'bg-primary/10 text-primary border-primary shadow-sm shadow-primary/20 font-medium'
+                        : 'bg-muted/50 text-muted-foreground hover:border-primary/50 hover:bg-primary/5'
                     )}
                     onClick={() => handleCapabilityToggle(cap)}
                   >
@@ -323,7 +331,9 @@ export function ValuePropositionGenerator({
 
             {/* Tone Selection */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Output Tone</Label>
+              <div className="flex items-baseline justify-between">
+                <Label className="text-sm font-semibold">Output Tone</Label>
+              </div>
               <Select value={tone} onValueChange={setTone}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select tone" />
@@ -344,7 +354,7 @@ export function ValuePropositionGenerator({
             {/* Generate Button */}
             <Button
               variant="gradient"
-              className="w-full gap-2"
+              className="w-full gap-2 h-10 text-sm font-semibold shadow-md shadow-primary/20 hover:shadow-primary/30 transition-all mt-2"
               onClick={handleGenerate}
               disabled={isGenerating}
             >
@@ -363,9 +373,9 @@ export function ValuePropositionGenerator({
           </div>
 
           {/* Output Panel */}
-          <div className="flex flex-col border rounded-xl bg-muted/20 overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b bg-card">
-              <span className="text-sm font-medium">Generated Output</span>
+          <div className="flex flex-col border border-border/50 rounded-2xl bg-gradient-to-br from-card via-card to-muted/10 overflow-hidden shadow-lg">
+            <div className="flex items-center justify-between px-5 py-4 border-b bg-card/80 backdrop-blur-sm">
+              <span className="text-sm font-semibold">Generated Output</span>
               <div className="flex items-center gap-2">
                 {(generatedValue || streamedText) && (
                   <>
@@ -416,11 +426,12 @@ export function ValuePropositionGenerator({
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-full text-center py-12">
-                  <div className="p-4 rounded-2xl bg-muted/50 mb-4">
+                  <div className="p-4 rounded-3xl bg-gradient-to-br from-secondary/10 to-secondary/5 mb-4 shadow-inner">
                     <Target className="h-8 w-8 text-muted-foreground" />
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Fill in the details and click generate to create a tailored value proposition
+                  <h3 className="text-sm font-semibold text-foreground mb-1">Ready to Generate</h3>
+                  <p className="text-xs text-muted-foreground max-w-[200px]">
+                    Fill in the details to create a tailored value proposition
                   </p>
                 </div>
               )}

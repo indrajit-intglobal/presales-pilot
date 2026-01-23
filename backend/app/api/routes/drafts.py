@@ -123,7 +123,8 @@ async def create_draft(
         action="create",
         target_type="draft",
         target_id=draft_id,
-        description=f"Created draft v{new_version}: {draft_data.title}"
+        description=f"Created draft v{new_version}: {draft_data.title}",
+        metadata={"project_id": draft_data.project_id}
     )
     
     return _build_draft_response(draft_doc)
@@ -155,7 +156,8 @@ async def delete_draft(
         action="delete",
         target_type="draft",
         target_id=draft_id,
-        description=f"Deleted draft: {draft.get('title', '')}"
+        description=f"Deleted draft: {draft.get('title', '')}",
+        metadata={"project_id": draft.get("project_id")}
     )
     return None
 
@@ -221,7 +223,8 @@ async def update_draft(
         action="update",
         target_type="draft",
         target_id=draft_id,
-        description=f"Updated draft: {draft.get('title', '')}"
+        description=f"Updated draft: {draft.get('title', '')}",
+        metadata={"project_id": draft.get("project_id")}
     )
     
     return _build_draft_response(draft)
@@ -263,7 +266,8 @@ async def submit_draft(
         action="submit",
         target_type="draft",
         target_id=draft_id,
-        description=f"Submitted draft for approval: {draft.get('title', '')}"
+        description=f"Submitted draft for approval: {draft.get('title', '')}",
+        metadata={"project_id": draft.get("project_id")}
     )
     
     # Notify all managers about the new submission
@@ -340,7 +344,8 @@ async def approve_draft(
         action="approve",
         target_type="draft",
         target_id=draft_id,
-        description=f"Approved draft: {draft.get('title', '')}"
+        description=f"Approved draft: {draft.get('title', '')}",
+        metadata={"project_id": draft.get("project_id")}
     )
     
     # Notify the draft owner about approval
@@ -404,7 +409,8 @@ async def reject_draft(
         action="reject",
         target_type="draft",
         target_id=draft_id,
-        description=f"Rejected draft: {draft.get('title', '')}"
+        description=f"Rejected draft: {draft.get('title', '')}",
+        metadata={"project_id": draft.get("project_id")}
     )
     
     # Notify the draft owner about rejection
@@ -475,7 +481,8 @@ async def request_changes(
         action="request_changes",
         target_type="draft",
         target_id=draft_id,
-        description=f"Requested changes on draft: {draft.get('title', '')}"
+        description=f"Requested changes on draft: {draft.get('title', '')}",
+        metadata={"project_id": draft.get("project_id")}
     )
     
     # Notify the draft owner about requested changes
@@ -603,7 +610,8 @@ async def publish_as_case_study(
         action="publish_case_study",
         target_type="draft",
         target_id=draft_id,
-        description=f"Published proposal '{draft.get('title')}' as case study"
+        description=f"Published proposal '{draft.get('title')}' as case study",
+        metadata={"project_id": draft.get("project_id")}
     )
     
     return {

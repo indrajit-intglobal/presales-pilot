@@ -441,7 +441,11 @@ export const templatesApi = {
 export const analyticsApi = {
   dashboard: (days: number = 30) => api.get<any>(`/analytics/dashboard?days=${days}`),
   projects: () => api.get<any>('/analytics/projects'),
-  activity: (limit: number = 50) => api.get<any>(`/analytics/activity?limit=${limit}`),
+  activity: (limit: number = 50, projectId?: string) => {
+    let endpoint = `/analytics/activity?limit=${limit}`;
+    if (projectId) endpoint += `&project_id=${projectId}`;
+    return api.get<any>(endpoint);
+  },
   getInsights: () => api.get<any>('/analytics/insights'),
   teamPerformance: (days: number = 30) => api.get<any>(`/analytics/team-performance?days=${days}`),
 };

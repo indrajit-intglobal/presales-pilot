@@ -116,10 +116,18 @@ async def get_project_analytics(
 @router.get("/activity")
 async def get_activity_log(
     limit: int = Query(50, ge=1, le=200),
+    project_id: Optional[str] = None,
     db: Database = Depends(get_db),
     current_user: dict = Depends(require_permissions(Permission.ANALYTICS_VIEW))
 ):
-    logs = db["audit_logs"].find({}).sort("timestamp", -1).limit(limit)
+    query = {}
+    if project_id:
+        query["$or"] = [
+            {"target_id": project_id},
+            {"metadata.project_id": project_id}
+        ]
+
+    logs = db["audit_logs"].find(query).sort("timestamp", -1).limit(limit)
     
     activities = []
     for log in logs:

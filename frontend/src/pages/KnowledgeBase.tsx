@@ -356,14 +356,14 @@ export default function KnowledgeBasePage() {
           { label: 'Indexed', value: `${caseStudies.filter(c => c.indexStatus === 'indexed').length + documents.filter(d => d.indexStatus === 'indexed').length}`, icon: Database, color: 'text-success' },
           { label: 'Processing', value: `${caseStudies.filter(c => c.indexStatus === 'processing').length}`, icon: Clock, color: 'text-warning' },
         ].map((stat) => (
-          <Card key={stat.label} className="glass border-white/5 hover:border-white/10 transition-all">
-            <CardContent className="p-5 flex items-center gap-4">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5">
-                <stat.icon className={`h-5 w-5 ${stat.color}`} />
+          <Card key={stat.label} className="glass border-white/5 hover:border-white/10 transition-all hover:bg-white/5">
+            <CardContent className="p-6 flex items-center gap-5">
+              <div className={`p-4 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 ${stat.color.replace('text-', 'text-')} ring-1 ring-white/10 shadow-lg`}>
+                <stat.icon className={`h-6 w-6 ${stat.color}`} />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{stat.value}</p>
-                <p className="text-sm text-muted-foreground">{stat.label}</p>
+                <p className="text-3xl font-bold text-foreground tracking-tight">{stat.value}</p>
+                <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider mt-1">{stat.label}</p>
               </div>
             </CardContent>
           </Card>
@@ -371,21 +371,24 @@ export default function KnowledgeBasePage() {
       </div>
 
       {/* Search & Filters */}
-      <Card className="glass border-white/5">
-        <CardContent className="p-4">
+      <Card className="glass border-white/5 overflow-hidden relative">
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-secondary/5 pointer-events-none" />
+        <CardContent className="p-4 relative z-10">
           <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <div className="relative flex-1 group">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <Search className="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+              </div>
               <Input
                 placeholder="Search case studies and documents..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-12 h-12 bg-background/50 border-white/10 focus:border-primary/50"
+                className="pl-12 h-12 bg-white/5 border-white/10 focus:border-primary/50 focus:bg-white/10 transition-all font-medium"
               />
             </div>
-            <Button variant="outline" className="gap-2 h-12 border-white/10">
+            <Button variant="outline" className="gap-2 h-12 border-white/10 hover:bg-white/5 px-6">
               <Filter className="h-4 w-4" />
-              Filters
+              <span>Filters</span>
             </Button>
           </div>
         </CardContent>
@@ -492,18 +495,7 @@ export default function KnowledgeBasePage() {
               </Card>
             ))}
 
-            {/* Add New Card */}
-            <Card className="group border-2 border-dashed border-white/10 hover:border-primary/30 bg-transparent transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 flex flex-col items-center justify-center h-full min-h-[320px] text-center">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <Plus className="h-8 w-8 text-primary" />
-                </div>
-                <h3 className="font-semibold text-lg text-foreground mb-2">Add Case Study</h3>
-                <p className="text-sm text-muted-foreground max-w-xs">
-                  Upload a new case study to enhance proposal matching
-                </p>
-              </CardContent>
-            </Card>
+
           </div>
         </TabsContent>
 
@@ -512,7 +504,7 @@ export default function KnowledgeBasePage() {
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-white/5 bg-background/50">
+                  <tr className="border-b border-white/5 bg-white/5">
                     <th className="text-left text-sm font-medium text-muted-foreground px-6 py-4">
                       Document
                     </th>

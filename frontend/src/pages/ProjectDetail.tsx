@@ -143,6 +143,10 @@ export default function ProjectDetailPage() {
   const [overviewSummary, setOverviewSummary] = useState<string>('');
   const [isLoadingOverview, setIsLoadingOverview] = useState(false);
   const [showCaseStudiesSidebar, setShowCaseStudiesSidebar] = useState(false);
+  // Project name editing states
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editedName, setEditedName] = useState('');
+  const [isSavingName, setIsSavingName] = useState(false);
 
   const canDeleteProject = user?.role === 'manager' || project?.ownerId === user?.id;
 
@@ -167,6 +171,7 @@ export default function ProjectDetailPage() {
           createdAt: projectData.created_at,
           winProbability: projectData.win_probability || 0,
           description: projectData.description || '',
+          valueProposition: projectData.value_proposition,
         });
       }
 
@@ -488,9 +493,42 @@ export default function ProjectDetailPage() {
     }
   }, []);
 
-  const handleSendQuestionnaire = useCallback(() => {
-    toast.success('Questionnaire sent to client');
-  }, []);
+
+
+  const handleSaveProjectName = useCallback(async () => {
+    if (!id || !editedName.trim() || editedName.trim() === project?.name) {
+      setIsEditingName(false);
+      return;
+    }
+
+    setIsSavingName(true);
+    try {
+      const { data, error } = await projectsApi.update(id, { name: editedName.trim() });
+      if (error) {
+        toast.error(error);
+        return;
+      }
+
+      // Update local state
+      setProject((prev: any) => ({ ...prev, name: editedName.trim() }));
+      setIsEditingName(false);
+      toast.success('Project name updated');
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to update project name');
+    } finally {
+      setIsSavingName(false);
+    }
+  }, [id, editedName, project?.name]);
+
+  const handleCancelEditName = useCallback(() => {
+    setIsEditingName(false);
+    setEditedName(project?.name || '');
+  }, [project?.name]);
+
+  const handleStartEdit = useCallback(() => {
+    setEditedName(project?.name || '');
+    setIsEditingName(true);
+  }, [project?.name]);
 
   const getCategoryBadge = (category: Requirement['category']) => {
     const styles = {
@@ -535,58 +573,42 @@ export default function ProjectDetailPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b border-border bg-card px-8 py-6">
-        <div className="flex items-center gap-4 mb-4">
-          <Button variant="ghost" size="icon-sm" onClick={() => navigate('/projects')}>
+      {/* Pro Max Hero Header */}
+      <div className="relative bg-card/40 backdrop-blur-xl border-b border-border/50 pb-8 pt-6 px-8 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-secondary/5 pointer-events-none" />
+
+        {/* Top Navigation Row */}
+        <div className="relative flex items-center justify-between mb-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/projects')}
+            className="text-muted-foreground hover:text-foreground gap-2 pl-0 hover:bg-transparent"
+          >
             <ArrowLeft className="h-4 w-4" />
+            Back to Projects
           </Button>
-          <div className="flex-1">
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold text-foreground">{project.name}</h1>
-              <Badge
-                variant="secondary"
-                className="bg-primary/10 text-primary font-medium capitalize"
-              >
-                In Progress
-              </Badge>
-            </div>
-            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-              <div className="flex items-center gap-1.5">
-                <Building2 className="h-4 w-4" />
-                {project.client}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Calendar className="h-4 w-4" />
-                Due {new Date(project.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <User className="h-4 w-4" />
-                {project.owner}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <TrendingUp className="h-4 w-4" />
-                <span className={cn('font-medium', getConfidenceColor(project.winProbability))}>
-                  {project.winProbability}% Win Probability
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex items-center gap-3">
             {/* Delete and Generate Proposal - Hidden for managers */}
             {!isManager && canDeleteProject && (
               <Button
-                variant="destructive"
-                className="gap-2"
+                variant="ghost"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2"
                 onClick={() => setIsDeleteProjectOpen(true)}
                 disabled={isDeletingProject}
               >
                 {isDeletingProject ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                Delete Project
+                Delete
               </Button>
             )}
             {!isManager && (
-              <Button variant="gradient" className="gap-2" onClick={handleOpenTemplateDialog} disabled={isGeneratingProposal}>
+              <Button
+                variant="gradient"
+                className="gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all font-medium"
+                onClick={handleOpenTemplateDialog}
+                disabled={isGeneratingProposal}
+              >
                 {isGeneratingProposal ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -595,6 +617,119 @@ export default function ProjectDetailPage() {
                 {isGeneratingProposal ? 'Generating...' : 'Generate Proposal'}
               </Button>
             )}
+          </div>
+        </div>
+
+        {/* Title & Metadata Row */}
+        <div className="relative flex flex-col md:flex-row md:items-start justify-between gap-6">
+          <div className="flex-1 space-y-4">
+            <div className="flex items-center gap-4">
+              {isEditingName ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={editedName}
+                    onChange={(e) => setEditedName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSaveProjectName();
+                      if (e.key === 'Escape') handleCancelEditName();
+                    }}
+                    className="text-3xl font-bold text-foreground bg-transparent border-b-2 border-primary px-1 py-0.5 focus:outline-none w-full max-w-2xl font-tracking-tight"
+                    autoFocus
+                    disabled={isSavingName}
+                  />
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={handleSaveProjectName}
+                      disabled={isSavingName}
+                      className="h-8 w-8 rounded-full bg-success/10 text-success hover:bg-success/20"
+                    >
+                      {isSavingName ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Check className="h-4 w-4" />
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={handleCancelEditName}
+                      disabled={isSavingName}
+                      className="h-8 w-8 rounded-full bg-muted text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="group flex items-center gap-3">
+                  <h1 className="text-3xl font-bold text-foreground tracking-tight">{project.name}</h1>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={handleStartEdit}
+                    className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-all text-muted-foreground hover:text-primary hover:bg-primary/5 rounded-full"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+              <Badge
+                variant="outline"
+                className="bg-primary/5 text-primary border-primary/20 px-3 py-1 text-sm font-medium capitalize rounded-full"
+              >
+                In Progress
+              </Badge>
+            </div>
+
+            {/* Stats Bar */}
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background/50 border border-border/50 shadow-sm">
+                <div className="p-1.5 rounded-md bg-blue-500/10 text-blue-500">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Client</span>
+                  <span className="text-sm font-medium text-foreground">{project.client}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background/50 border border-border/50 shadow-sm">
+                <div className="p-1.5 rounded-md bg-orange-500/10 text-orange-500">
+                  <Calendar className="h-4 w-4" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Deadline</span>
+                  <span className="text-sm font-medium text-foreground">
+                    {new Date(project.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background/50 border border-border/50 shadow-sm">
+                <div className="p-1.5 rounded-md bg-purple-500/10 text-purple-500">
+                  <User className="h-4 w-4" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Owner</span>
+                  <span className="text-sm font-medium text-foreground">{project.owner}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-background/50 border border-border/50 shadow-sm">
+                <div className="p-1.5 rounded-md bg-green-500/10 text-green-500">
+                  <TrendingUp className="h-4 w-4" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Win Probability</span>
+                  <span className={cn('text-sm font-bold', getConfidenceColor(project.winProbability))}>
+                    {project.winProbability}%
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -629,82 +764,40 @@ export default function ProjectDetailPage() {
           {/* Left Column - Documents & Requirements */}
           <div className="lg:col-span-2 space-y-6">
             {/* Action Buttons - Only for Analysts */}
-            {!isManager ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <Button
-                  variant="outline"
-                  className="h-auto py-5 flex-col gap-3 hover:border-primary/30 hover:bg-primary/5 rounded-xl border-border"
-                  onClick={handleGenerateQuestionnaire}
-                  disabled={isGeneratingQuestionnaire}
-                >
-                  <div className="p-2.5 rounded-xl bg-primary/10">
-                    {isGeneratingQuestionnaire ? (
-                      <Loader2 className="h-5 w-5 text-primary animate-spin" />
-                    ) : (
-                      <FileQuestion className="h-5 w-5 text-primary" />
-                    )}
-                  </div>
-                  <span className="text-sm font-medium text-foreground">Generate Questionnaire</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-auto py-5 flex-col gap-3 hover:border-secondary/30 hover:bg-secondary/5 rounded-xl border-border"
-                  onClick={() => setShowValueProp(true)}
-                >
-                  <div className="p-2.5 rounded-xl bg-secondary/10">
-                    <Target className="h-5 w-5 text-secondary" />
-                  </div>
-                  <span className="text-sm font-medium text-foreground">Value Proposition</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-auto py-5 flex-col gap-3 hover:border-accent/30 hover:bg-accent/5 rounded-xl border-border"
-                  onClick={() => setShowCaseStudiesSidebar(true)}
-                >
-                  <div className="p-2.5 rounded-xl bg-accent/10">
-                    <BookOpen className="h-5 w-5 text-accent" />
-                  </div>
-                  <span className="text-sm font-medium text-foreground">Case Studies</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-auto py-5 flex-col gap-3 hover:border-warning/30 hover:bg-warning/5 rounded-xl border-border"
-                  onClick={() => navigate(`/projects/${id}/compose`)}
-                >
-                  <div className="p-2.5 rounded-xl bg-warning/10">
-                    <Edit3 className="h-5 w-5 text-warning" />
-                  </div>
-                  <span className="text-sm font-medium text-foreground">Draft Proposal</span>
-                </Button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="gradient"
-                  className="gap-2"
-                  onClick={() => navigate(`/projects/${id}/compose`)}
-                >
-                  <Eye className="h-4 w-4" />
-                  View Proposal
-                </Button>
-                <Badge variant="secondary" className="bg-primary/10 text-primary py-1.5 px-3">
-                  Manager Preview Mode
-                </Badge>
-              </div>
-            )}
+            {/* Action Buttons merged into Tabs */}
 
             {/* Tabs */}
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="w-full justify-start border-b bg-transparent p-0 h-auto">
-                {['overview', 'requirements', 'questionnaire', 'drafts', 'activity'].map((tab) => (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab}
-                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 capitalize"
-                  >
-                    {tab}
-                  </TabsTrigger>
-                ))}
+              <TabsList className="w-full justify-start bg-muted/30 p-1 h-auto rounded-xl overflow-x-auto">
+                {[
+                  { value: 'overview', icon: FileText, label: 'Overview' },
+                  { value: 'requirements', icon: CheckCircle, label: 'Requirements' },
+                  { value: 'strategy', icon: Target, label: 'Strategy' },
+                  { value: 'research', icon: BookOpen, label: 'Research' },
+                  { value: 'questionnaire', icon: FileQuestion, label: 'Questionnaire' },
+                  { value: 'drafts', icon: Edit3, label: 'Drafts' },
+                  { value: 'activity', icon: Clock, label: 'Activity' },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.value;
+                  return (
+                    <TabsTrigger
+                      key={tab.value}
+                      value={tab.value}
+                      className={cn(
+                        "flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200 whitespace-nowrap",
+                        "data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-foreground data-[state=inactive]:hover:bg-muted/50",
+                        "data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                      )}
+                    >
+                      <Icon className={cn(
+                        "h-4 w-4 transition-colors",
+                        isActive ? "text-primary" : "text-muted-foreground"
+                      )} />
+                      <span>{tab.label}</span>
+                    </TabsTrigger>
+                  );
+                })}
               </TabsList>
 
               <TabsContent value="overview" className="mt-6 space-y-6">
@@ -848,6 +941,67 @@ export default function ProjectDetailPage() {
                 </Card>
               </TabsContent>
 
+              <TabsContent value="strategy" className="mt-6">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle className="text-base font-semibold">Win Strategy & Value Proposition</CardTitle>
+                    {!isManager && (
+                      <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowValueProp(true)}>
+                        <Target className="h-4 w-4" />
+                        {project?.valueProposition ? 'Edit Strategy' : 'Define Strategy'}
+                      </Button>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    {project?.valueProposition ? (
+                      <div className="prose prose-sm max-w-none">
+                        <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">{project.valueProposition}</p>
+                      </div>
+                    ) : (
+                      <div className="py-12 text-center">
+                        <div className="w-16 h-16 rounded-2xl bg-secondary/10 flex items-center justify-center mx-auto mb-4">
+                          <Target className="h-8 w-8 text-secondary" />
+                        </div>
+                        <h3 className="text-lg font-semibold mb-2">No Value Proposition Defined</h3>
+                        <p className="text-muted-foreground max-w-sm mx-auto mb-6">
+                          Define your unique selling points, win themes, and competitive advantages to include in the proposal.
+                        </p>
+                        {!isManager && (
+                          <Button variant="gradient" className="gap-2" onClick={() => setShowValueProp(true)}>
+                            <Sparkles className="h-4 w-4" />
+                            Generate with AI
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="research" className="mt-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base font-semibold">Research & Case Studies</CardTitle>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Attach relevant past performance to strengthen your proposal
+                    </p>
+                  </CardHeader>
+                  <CardContent className="py-12 text-center">
+                    <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-4">
+                      <BookOpen className="h-8 w-8 text-accent" />
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">Browse Case Studies</h3>
+                    <p className="text-muted-foreground max-w-sm mx-auto mb-6">
+                      Find and attach past performance examples that match this project's industry and requirements.
+                    </p>
+                    <Button variant="outline" className="gap-2 border-accent/20 hover:bg-accent/5 hover:text-accent" onClick={() => setShowCaseStudiesSidebar(true)}>
+                      <BookOpen className="h-4 w-4" />
+                      Open Case Studies Library
+                    </Button>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
               <TabsContent value="questionnaire" className="mt-6">
                 {questionnaire.length === 0 ? (
                   <Card>
@@ -884,10 +1038,7 @@ export default function ProjectDetailPage() {
                           {questionnaire.length} questions generated from requirements
                         </p>
                       </div>
-                      <Button variant="gradient" size="sm" className="gap-2" onClick={handleSendQuestionnaire}>
-                        <Send className="h-4 w-4" />
-                        Send to Client
-                      </Button>
+
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {questionnaire.map((q, index) => (
@@ -1045,180 +1196,129 @@ export default function ProjectDetailPage() {
             </Tabs>
           </div>
 
-          {/* Right Column - Timeline & Actions */}
+          {/* Right Column - Timeline & AI Insights */}
           <div className="space-y-6">
-            {/* Progress Timeline */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold">Progress</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-0">
-                  {timeline.map((step, index) => (
-                    <div key={step.id} className="relative pb-8 last:pb-0">
-                      {/* Connector Line */}
-                      {index < timeline.length - 1 && (
-                        <div
-                          className={cn(
-                            'absolute left-4 top-8 w-0.5 h-full -ml-px',
-                            step.status === 'completed' ? 'bg-success' : 'bg-border'
-                          )}
-                        />
-                      )}
-                      <div className="flex items-start gap-4">
-                        <div
-                          className={cn(
-                            'w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 border-2',
-                            step.status === 'completed'
-                              ? 'bg-success border-success text-success-foreground'
-                              : step.status === 'current'
-                                ? 'bg-primary border-primary text-primary-foreground'
-                                : 'bg-background border-border text-muted-foreground'
-                          )}
-                        >
-                          {step.status === 'completed' ? (
-                            <CheckCircle className="h-4 w-4" />
-                          ) : step.status === 'current' ? (
-                            <Clock className="h-4 w-4" />
-                          ) : (
-                            <span className="w-2 h-2 rounded-full bg-current" />
-                          )}
-                        </div>
-                        <div className="flex-1 pt-1">
-                          <p
-                            className={cn(
-                              'font-medium',
-                              step.status === 'pending'
-                                ? 'text-muted-foreground'
-                                : 'text-foreground'
-                            )}
-                          >
-                            {step.label}
-                          </p>
-                          {step.date && (
-                            <p className="text-sm text-muted-foreground">{step.date}</p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* AI Insights */}
-            <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-secondary/5">
-              <CardHeader>
+            {/* AI Insights Card (Highlight) */}
+            <Card className="border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card overflow-hidden relative shadow-lg">
+              <div className="absolute top-0 right-0 p-3 opacity-20">
+                <Sparkles className="h-24 w-24 text-primary rotate-12" />
+              </div>
+              <CardHeader className="relative z-10 pb-2">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-primary" />
+                  <div className="p-2 rounded-lg bg-primary/20 text-primary">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
                   <CardTitle className="text-base font-semibold">AI Insights</CardTitle>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Dynamic insights based on actual data */}
+              <CardContent className="space-y-4 relative z-10">
+                {/* Dynamic insights */}
                 {requirements.length === 0 && documents.length > 0 && (
-                  <div className="p-3 rounded-lg bg-background/80 border border-border">
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="h-4 w-4 text-warning mt-0.5 flex-shrink-0" />
+                  <div className="p-3 rounded-xl bg-background/60 border border-border backdrop-blur-sm">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 p-1 rounded-full bg-warning/10">
+                        <AlertCircle className="h-3.5 w-3.5 text-warning" />
+                      </div>
                       <div>
-                        <p className="text-sm font-medium text-foreground">Requirements Not Extracted</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {documents.length} document(s) uploaded. Click on a document to extract requirements.
+                        <p className="text-sm font-medium text-foreground">Action Required</p>
+                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                          {documents.length} document(s) need analysis. Click a document to extract requirements.
                         </p>
                       </div>
                     </div>
                   </div>
                 )}
+
                 {requirements.length > 0 && (
-                  <div className="p-3 rounded-lg bg-background/80 border border-border">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
-                      <div>
-                        <p className="text-sm font-medium text-foreground">Requirements Extracted</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {requirements.length} requirements identified from {documents.filter(d => d.status === 'processed').length} document(s)
-                        </p>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-background/60 border border-border backdrop-blur-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="p-1.5 rounded-full bg-success/10">
+                        <CheckCircle className="h-4 w-4 text-success" />
                       </div>
+                      <div>
+                        <span className="block text-xl font-bold text-foreground">{requirements.filter(r => r.priority === 'high').length}</span>
+                        <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">High Priority</span>
+                      </div>
+                    </div>
+                    <div className="h-8 w-[1px] bg-border" />
+                    <div>
+                      <span className="block text-xl font-bold text-foreground">{requirements.length}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Total Reqs</span>
                     </div>
                   </div>
                 )}
-                {requirements.filter(r => r.priority === 'high').length > 0 && (
-                  <div className="p-3 rounded-lg bg-background/80 border border-border">
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="h-4 w-4 text-warning mt-0.5 flex-shrink-0" />
-                      <div>
-                        <p className="text-sm font-medium text-foreground">High Priority Items</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {requirements.filter(r => r.priority === 'high').length} high-priority requirements need attention
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+
                 {drafts.length > 0 && (
-                  <div className="p-3 rounded-lg bg-background/80 border border-border">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
+                  <div className="p-3 rounded-xl bg-background/60 border border-border backdrop-blur-sm">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 p-1 rounded-full bg-primary/10">
+                        <Edit3 className="h-3.5 w-3.5 text-primary" />
+                      </div>
                       <div>
-                        <p className="text-sm font-medium text-foreground">Draft in Progress</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {drafts.length} proposal draft(s) created, {Math.round(drafts.reduce((sum, d) => sum + d.completion, 0) / drafts.length)}% avg completion
-                        </p>
+                        <p className="text-sm font-medium text-foreground">Draft Progress</p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <Progress value={Math.round(drafts.reduce((sum, d) => sum + d.completion, 0) / drafts.length)} className="h-1.5 flex-1" />
+                          <span className="text-xs font-medium">{Math.round(drafts.reduce((sum, d) => sum + d.completion, 0) / drafts.length)}%</span>
+                        </div>
                       </div>
                     </div>
                   </div>
                 )}
-                {documents.length === 0 && requirements.length === 0 && (
-                  <div className="text-center py-4 text-sm text-muted-foreground">
-                    Upload documents to get AI insights
-                  </div>
-                )}
-                <Button variant="outline" className="w-full gap-2" onClick={() => setActiveTab('requirements')}>
+
+                <Button variant="outline" className="w-full gap-2 text-primary hover:text-primary hover:bg-primary/5" onClick={() => setActiveTab('requirements')}>
                   View All Insights
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </CardContent>
             </Card>
 
-            {/* Quick Stats */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold">Project Stats</CardTitle>
+            {/* Progress Timeline (Design Upgrade) */}
+            <Card className="border-border/50 shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  Timeline
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-muted-foreground">Requirements Extracted</span>
-                    <span className="text-sm font-medium">{requirements.length}</span>
+              <CardContent>
+                <div className="relative pl-2">
+                  {/* Vertical Line */}
+                  <div className="absolute left-3.5 top-2 bottom-4 w-[1px] bg-border" />
+
+                  <div className="space-y-6">
+                    {timeline.map((step, index) => (
+                      <div key={step.id} className="relative flex items-center gap-4">
+                        <div
+                          className={cn(
+                            'relative z-10 w-3 h-3 rounded-full flex-shrink-0 ring-4 ring-background transition-all duration-300',
+                            step.status === 'completed'
+                              ? 'bg-success ring-success/20'
+                              : step.status === 'current'
+                                ? 'bg-primary ring-primary/20 scale-125'
+                                : 'bg-border'
+                          )}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between mb-0.5">
+                            <p className={cn(
+                              'text-sm font-medium leading-none truncate',
+                              step.status === 'completed' ? 'text-foreground' : step.status === 'current' ? 'text-primary' : 'text-muted-foreground'
+                            )}>
+                              {step.label}
+                            </p>
+                            {step.date && (
+                              <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded ml-2">
+                                {step.date}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {step.status === 'completed' ? 'Done' : step.status === 'current' ? 'In Progress' : 'Pending'}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <Progress value={requirements.length > 0 ? 100 : 0} className="h-2" />
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-muted-foreground">Documents Processed</span>
-                    <span className="text-sm font-medium">
-                      {documents.filter(d => d.status === 'processed').length}/{documents.length}
-                    </span>
-                  </div>
-                  <Progress
-                    value={documents.length > 0
-                      ? (documents.filter(d => d.status === 'processed').length / documents.length) * 100
-                      : 0
-                    }
-                    className="h-2"
-                  />
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-muted-foreground">Proposal Completion</span>
-                    <span className="text-sm font-medium">
-                      {drafts.length > 0 ? Math.round(drafts.reduce((sum, d) => sum + d.completion, 0) / drafts.length) : 0}%
-                    </span>
-                  </div>
-                  <Progress
-                    value={drafts.length > 0 ? Math.round(drafts.reduce((sum, d) => sum + d.completion, 0) / drafts.length) : 0}
-                    className="h-2"
-                  />
                 </div>
               </CardContent>
             </Card>
@@ -1404,7 +1504,7 @@ export default function ProjectDetailPage() {
             throw new Error(error);
           }
           // Update local state
-          setProject((prev: any) => ({ ...prev, value_proposition: valueProp }));
+          setProject((prev: any) => ({ ...prev, valueProposition: valueProp }));
         }}
       />
     </div>

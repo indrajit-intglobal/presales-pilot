@@ -894,12 +894,6 @@ export default function ProposalComposerPage() {
                           <span>{currentSection.wordCount} words</span>
                           <span>Last edited {currentSection.lastEdited}</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button variant="ghost" size="sm" className="gap-1.5 text-xs h-7">
-                            <MessageSquare className="h-3 w-3" />
-                            Add Comment
-                          </Button>
-                        </div>
                       </div>
                     </div>
                   </div>

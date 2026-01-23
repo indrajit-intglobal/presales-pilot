@@ -56,7 +56,7 @@ export function Sidebar() {
       )}
     >
       {/* Navigation */}
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar">
+      <nav className="flex-1 px-4 py-4 space-y-1.5 overflow-y-auto custom-scrollbar">
         {filteredNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.href ||
@@ -68,33 +68,33 @@ export function Sidebar() {
               to={item.href}
               preventScrollReset
               className={cn(
-                'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 group relative',
+                'flex items-center gap-3 px-3.5 py-3 rounded-xl transition-all duration-200 group relative font-medium text-[15px]',
                 isActive
-                  ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-md'
-                  : 'text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground'
+                  ? 'bg-sidebar-accent text-primary shadow-sm ring-1 ring-border/50'
+                  : 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
               )}
             >
               {isActive && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-gradient-to-b from-primary to-secondary" />
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-lg bg-primary" />
               )}
               <Icon
                 className={cn(
-                  'h-5 w-5 flex-shrink-0 transition-all duration-200',
-                  isActive ? 'text-primary' : 'text-sidebar-foreground group-hover:text-primary'
+                  'h-[18px] w-[18px] flex-shrink-0 transition-colors duration-200',
+                  isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-primary'
                 )}
               />
               {!collapsed && (
                 <>
-                  <span className="flex-1 truncate font-medium">{item.label}</span>
+                  <span className="flex-1 truncate">{item.label}</span>
                   {item.badge && (
-                    <span className="h-5 min-w-5 px-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-primary-foreground text-xs font-bold flex items-center justify-center">
+                    <span className="h-5 min-w-[20px] px-1.5 rounded-md bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center">
                       {item.badge}
                     </span>
                   )}
                 </>
               )}
               {collapsed && item.badge && (
-                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-gradient-to-r from-primary to-secondary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center ring-2 ring-background">
                   {item.badge}
                 </span>
               )}

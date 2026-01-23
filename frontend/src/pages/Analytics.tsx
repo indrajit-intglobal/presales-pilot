@@ -243,24 +243,24 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="p-8 space-y-8">
+    <div className="p-8 space-y-8 mesh-bg min-h-full">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-slide-up">
         <div>
           <h1 className="text-3xl font-bold text-foreground tracking-tight">Analytics</h1>
           <p className="text-muted-foreground mt-2">Track proposal performance and team productivity</p>
         </div>
         <div className="flex items-center gap-3">
           <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-48 h-12 bg-background/50 border-white/10">
+            <SelectTrigger className="w-48 h-12 rounded-xl bg-background/50 border-input/40 backdrop-blur-sm shadow-sm transition-all hover:bg-background/80">
               <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="glass border-white/10">
-              <SelectItem value="7d">Last 7 days</SelectItem>
-              <SelectItem value="30d">Last 30 days</SelectItem>
-              <SelectItem value="90d">Last 90 days</SelectItem>
-              <SelectItem value="1y">Last year</SelectItem>
+            <SelectContent className="rounded-xl shadow-xl border-border/60 backdrop-blur-xl">
+              <SelectItem value="7d" className="cursor-pointer">Last 7 days</SelectItem>
+              <SelectItem value="30d" className="cursor-pointer">Last 30 days</SelectItem>
+              <SelectItem value="90d" className="cursor-pointer">Last 90 days</SelectItem>
+              <SelectItem value="1y" className="cursor-pointer">Last year</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -271,24 +271,30 @@ export default function AnalyticsPage() {
         {stats.map((stat, index) => (
           <Card
             key={stat.title}
-            className="glass border-white/5 hover:border-white/10 transition-all duration-300 animate-fade-in"
+            className="card-interactive border-none shadow-md group animate-slide-up"
             style={{ animationDelay: `${index * 50}ms` }}
           >
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-2xl bg-gradient-to-br ${stat.bg}`}>
-                  <stat.icon className={`h-6 w-6 ${stat.color}`} />
+            <CardContent className="p-6 relative overflow-hidden">
+              <div className={`absolute top-0 right-0 w-24 h-24 rounded-bl-full bg-gradient-to-br ${stat.bg} opacity-10`} />
+              <div className="flex items-center justify-between mb-4 relative z-10">
+                <div className={`p-3 rounded-2xl bg-gradient-to-br ${stat.bg} shadow-sm ring-1 ring-inset ring-black/5`}>
+                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
                 </div>
                 <Badge
                   variant="outline"
-                  className={stat.positive ? 'bg-success/10 text-success border-success/20' : 'bg-destructive/10 text-destructive border-destructive/20'}
+                  className={stat.positive
+                    ? 'bg-success/10 text-success border-success/20 font-bold px-2.5 py-1'
+                    : 'bg-destructive/10 text-destructive border-destructive/20 font-bold px-2.5 py-1'
+                  }
                 >
-                  <TrendingUp className="h-3 w-3 mr-1" />
+                  <TrendingUp className={`h-3 w-3 mr-1 ${stat.positive ? '' : 'rotate-180'}`} />
                   {stat.change}
                 </Badge>
               </div>
-              <p className="text-3xl font-bold text-foreground">{stat.value}</p>
-              <p className="text-sm text-muted-foreground mt-1">{stat.title}</p>
+              <div className="relative z-10">
+                <p className="text-[32px] font-bold tracking-tight text-foreground leading-none">{stat.value}</p>
+                <p className="text-sm font-medium text-muted-foreground mt-2">{stat.title}</p>
+              </div>
             </CardContent>
           </Card>
         ))}

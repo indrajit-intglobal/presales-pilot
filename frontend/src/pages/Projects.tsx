@@ -281,7 +281,7 @@ export default function ProjectsPage() {
       </div>
 
       {/* Filters */}
-      <Card className="animate-slide-up" style={{ animationDelay: '100ms' }}>
+      <Card className="glass border-border/40 animate-slide-up" style={{ animationDelay: '100ms' }}>
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
@@ -290,13 +290,13 @@ export default function ProjectsPage() {
                 placeholder="Search projects or clients..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-11 h-11 rounded-xl"
+                className="pl-11 h-11 rounded-xl bg-background/50 border-input/40 focus:bg-background transition-colors"
               />
             </div>
             <div className="flex gap-3">
               <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ProjectStatus)}>
-                <SelectTrigger className="w-44 h-11 rounded-xl">
-                  <Filter className="h-4 w-4 mr-2" />
+                <SelectTrigger className="w-44 h-11 rounded-xl bg-background/50 border-input/40">
+                  <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
@@ -310,8 +310,8 @@ export default function ProjectsPage() {
               </Select>
 
               <Select value={industryFilter} onValueChange={setIndustryFilter}>
-                <SelectTrigger className="w-44 h-11 rounded-xl">
-                  <Building2 className="h-4 w-4 mr-2" />
+                <SelectTrigger className="w-44 h-11 rounded-xl bg-background/50 border-input/40">
+                  <Building2 className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Industry" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
@@ -328,7 +328,7 @@ export default function ProjectsPage() {
       </Card>
 
       {/* Projects Table */}
-      <Card className="glass border-white/5 animate-slide-up" style={{ animationDelay: '200ms' }}>
+      <Card className="glass border-border/40 animate-slide-up overflow-hidden" style={{ animationDelay: '200ms' }}>
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -337,26 +337,30 @@ export default function ProjectsPage() {
           <EmptyState />
         ) : (
           <>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-white/5">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border/40 bg-white/5">
               <div className="text-sm text-muted-foreground">
-                {selectedProjectIds.size > 0 && (
+                {selectedProjectIds.size > 0 ? (
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="gap-2"
+                    className="gap-2 shadow-sm"
                     onClick={() => setIsBulkDeleteOpen(true)}
                     disabled={isDeleting}
                   >
                     {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                     Delete selected ({selectedProjectIds.size})
                   </Button>
+                ) : (
+                  <span className="text-xs font-medium uppercase tracking-wide opacity-70">
+                    {filteredProjects.length} Projects Found
+                  </span>
                 )}
               </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-white/5 bg-white/5">
+                  <tr className="border-b border-border/40 bg-muted/20">
                     <th className="text-left text-xs font-bold text-muted-foreground uppercase tracking-wider px-6 py-4 w-[48px]">
                       <div onClick={(e) => e.stopPropagation()}>
                         <Checkbox
@@ -367,9 +371,9 @@ export default function ProjectsPage() {
                       </div>
                     </th>
                     <th className="text-left text-xs font-bold text-muted-foreground uppercase tracking-wider px-6 py-4">
-                      <button className="flex items-center gap-2 hover:text-foreground transition-colors">
+                      <button className="flex items-center gap-2 hover:text-foreground transition-colors group">
                         Project
-                        <ArrowUpDown className="h-3 w-3" />
+                        <ArrowUpDown className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                       </button>
                     </th>
                     <th className="text-left text-xs font-bold text-muted-foreground uppercase tracking-wider px-6 py-4">
@@ -382,9 +386,9 @@ export default function ProjectsPage() {
                       Status
                     </th>
                     <th className="text-left text-xs font-bold text-muted-foreground uppercase tracking-wider px-6 py-4">
-                      <button className="flex items-center gap-2 hover:text-foreground transition-colors">
+                      <button className="flex items-center gap-2 hover:text-foreground transition-colors group">
                         Deadline
-                        <ArrowUpDown className="h-3 w-3" />
+                        <ArrowUpDown className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                       </button>
                     </th>
                     <th className="text-left text-xs font-bold text-muted-foreground uppercase tracking-wider px-6 py-4">
@@ -402,7 +406,7 @@ export default function ProjectsPage() {
                   {filteredProjects.map((project, index) => (
                     <tr
                       key={project.id}
-                      className="border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors cursor-pointer group"
+                      className="border-b border-border/40 last:border-0 hover:bg-muted/30 transition-all duration-200 cursor-pointer group"
                       onClick={() => navigate(`/projects/${project.id}`)}
                       style={{ animationDelay: `${(index + 3) * 50}ms` }}
                     >
@@ -419,7 +423,7 @@ export default function ProjectsPage() {
                       </td>
                       <td className="px-6 py-4 text-muted-foreground font-medium">{project.client}</td>
                       <td className="px-6 py-4">
-                        <Badge variant="outline" className="font-medium rounded-lg">
+                        <Badge variant="outline" className="font-medium rounded-lg bg-background/50">
                           {project.industry}
                         </Badge>
                       </td>
@@ -446,27 +450,27 @@ export default function ProjectsPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
+                          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-sm">
                             <User className="h-3.5 w-3.5 text-white" />
                           </div>
-                          <span className="text-muted-foreground font-medium">{project.owner}</span>
+                          <span className="text-muted-foreground font-medium text-sm">{project.owner}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                            <Button variant="ghost" size="icon-sm" className="rounded-lg">
+                            <Button variant="ghost" size="icon-sm" className="rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="rounded-xl">
-                            <DropdownMenuItem onClick={() => navigate(`/projects/${project.id}`)} className="rounded-lg">
+                          <DropdownMenuContent align="end" className="rounded-xl shadow-xl border-border/60 backdrop-blur-xl">
+                            <DropdownMenuItem onClick={() => navigate(`/projects/${project.id}`)} className="rounded-lg cursor-pointer">
                               View Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-lg">Edit Project</DropdownMenuItem>
-                            <DropdownMenuItem className="rounded-lg">Generate Proposal</DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-lg cursor-pointer">Edit Project</DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-lg cursor-pointer">Generate Proposal</DropdownMenuItem>
                             <DropdownMenuItem
-                              className="rounded-lg"
+                              className="rounded-lg cursor-pointer"
                               disabled={regeneratingProjectId === project.id}
                               onClick={async (e) => {
                                 e.stopPropagation();
@@ -498,7 +502,7 @@ export default function ProjectsPage() {
                             <DropdownMenuSeparator />
                             {canDeleteProject(project) && (
                               <DropdownMenuItem
-                                className="text-destructive rounded-lg"
+                                className="text-destructive rounded-lg cursor-pointer focus:text-destructive focus:bg-destructive/10"
                                 onClick={() => openSingleDelete(project.id)}
                               >
                                 Delete Project
@@ -514,7 +518,7 @@ export default function ProjectsPage() {
             </div>
 
             <AlertDialog open={isSingleDeleteOpen} onOpenChange={setIsSingleDeleteOpen}>
-              <AlertDialogContent>
+              <AlertDialogContent className="rounded-2xl">
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete project?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -522,14 +526,14 @@ export default function ProjectsPage() {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel disabled={isDeleting} className="rounded-xl">Cancel</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={(e) => {
                       e.preventDefault();
                       void deleteSingleProject();
                     }}
                     disabled={isDeleting}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl"
                   >
                     {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Delete'}
                   </AlertDialogAction>
@@ -538,7 +542,7 @@ export default function ProjectsPage() {
             </AlertDialog>
 
             <AlertDialog open={isBulkDeleteOpen} onOpenChange={setIsBulkDeleteOpen}>
-              <AlertDialogContent>
+              <AlertDialogContent className="rounded-2xl">
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete selected projects?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -546,14 +550,14 @@ export default function ProjectsPage() {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel disabled={isDeleting} className="rounded-xl">Cancel</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={(e) => {
                       e.preventDefault();
                       void deleteSelectedProjects();
                     }}
                     disabled={isDeleting || selectedProjectIds.size === 0}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl"
                   >
                     {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : `Delete (${selectedProjectIds.size})`}
                   </AlertDialogAction>
@@ -562,7 +566,7 @@ export default function ProjectsPage() {
             </AlertDialog>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between px-6 py-4 border-t border-border">
+            <div className="flex items-center justify-between px-6 py-4 border-t border-border/40">
               <p className="text-sm text-muted-foreground">
                 Showing <span className="font-semibold text-foreground">{filteredProjects.length}</span> of{' '}
                 <span className="font-semibold text-foreground">{totalProjects}</span> projects
@@ -573,7 +577,7 @@ export default function ProjectsPage() {
                   size="sm"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg"
+                  className="rounded-lg h-8 w-8 p-0"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -583,7 +587,10 @@ export default function ProjectsPage() {
                     variant={currentPage === page ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setCurrentPage(page)}
-                    className="rounded-lg"
+                    className={cn(
+                      "rounded-lg h-8 w-8 p-0",
+                      currentPage === page && "bg-primary text-primary-foreground shadow-md"
+                    )}
                   >
                     {page}
                   </Button>
@@ -593,7 +600,7 @@ export default function ProjectsPage() {
                   size="sm"
                   disabled={currentPage >= Math.ceil(totalProjects / perPage)}
                   onClick={() => setCurrentPage((p) => p + 1)}
-                  className="rounded-lg"
+                  className="rounded-lg h-8 w-8 p-0"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>

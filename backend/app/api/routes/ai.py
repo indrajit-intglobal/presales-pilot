@@ -270,7 +270,8 @@ async def generate_proposal(
         action="ai_generate_proposal",
         target_type="draft",
         target_id=draft_id,
-        description=f"Generated proposal draft for project: {project.get('name', '')}"
+        description=f"Generated proposal draft for project: {project.get('name', '')}",
+        metadata={"project_id": request.project_id}
     )
     
     return AIResponse(

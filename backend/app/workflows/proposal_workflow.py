@@ -37,8 +37,13 @@ class WorkflowState(TypedDict):
     tone: str
     template_id: Optional[str]
     linked_case_studies: List[Dict[str, Any]]
-    value_proposition: Optional[Dict[str, Any]]  # Saved value proposition from project
-    company_name: str  # Company name for proposal generation
+    value_proposition: Optional[Dict[str, Any]]
+    company_name: str
+    # === NEW INDUSTRY-GRADE FIELDS ===
+    win_themes: List[Dict[str, Any]]  # Competitive win themes
+    competitive_positioning: Dict[str, Any]  # Differentiators and positioning
+    compliance_status: Dict[str, Any]  # Requirement compliance tracking
+    executive_summary_optimized: bool  # Flag for executive summary optimization
 
 
 class AgentType(str, Enum):
@@ -49,6 +54,11 @@ class AgentType(str, Enum):
     CASE_STUDY_LINKER = "case_study_linker"
     QUALITY_REVIEWER = "quality_reviewer"
     ENHANCEMENT = "enhancement"
+    # === NEW INDUSTRY-GRADE AGENTS ===
+    COMPETITIVE_POSITIONING = "competitive_positioning"
+    EXECUTIVE_SUMMARY_OPTIMIZER = "executive_summary_optimizer"
+    COMPLIANCE_CHECKER = "compliance_checker"
+    FINAL_POLISH = "final_polish"
 
 
 async def requirement_analyzer_agent(state: WorkflowState) -> WorkflowState:
@@ -435,7 +445,22 @@ Return only the section content as plain text (no markdown, no JSON)."""
 
             content = await vertex_client.generate_text(
                 prompt=writing_prompt,
-                system_prompt="You are an expert proposal writer. Write CONCISE, impactful content. Be specific but brief. Target 200-300 words per section. Focus on key value propositions.",
+                system_prompt="""You are a senior consultant at a top-tier strategy firm (McKinsey, Bain, BCG).
+
+WRITING PRINCIPLES:
+1. **Pyramid Principle**: Lead with the answer, then support with evidence
+2. **Quantified Outcomes**: Include specific metrics, percentages, timeframes
+3. **Client-Centric**: Every sentence should answer "Why should the client care?"
+4. **Active Voice**: Use decisive language ("We will deliver..." not "We aim to...")
+5. **Evidence-Based**: Every claim must be backed by proof points or case studies
+
+FORBIDDEN:
+- Generic statements ("world-class", "cutting-edge" without proof)
+- Passive voice ("it is believed that...")
+- Filler words ("basically", "essentially", "in order to")
+- Vague timelines ("soon", "quickly") - use specific dates/durations
+
+TARGET: 200-300 words per section. Be CONCISE but IMPACTFUL. Every word must earn its place.""",
                 temperature=0.5
             )
             
@@ -725,6 +750,377 @@ Return ONLY valid JSON."""
         }
 
 
+# ============================================================================
+# NEW INDUSTRY-GRADE AGENTS
+# ============================================================================
+
+async def competitive_positioning_agent(state: WorkflowState) -> WorkflowState:
+    """
+    Competitive Positioning Agent: Identifies key differentiators and win themes.
+    Uses McKinsey-style strategic positioning analysis.
+    """
+    try:
+        vertex_client = get_vertex_client()
+        analyzed = state.get("analyzed_requirements", {})
+        evidence = state.get("evidence", [])
+        value_prop = state.get("value_proposition", {}) or {}
+        
+        # Build context from evidence and requirements
+        evidence_summary = "\n".join([
+            f"- {e.get('content', '')[:200]}" for e in evidence[:5]
+        ])
+        
+        positioning_prompt = f"""You are a McKinsey-level strategy consultant analyzing competitive positioning for a proposal.
+
+Project: {state['project_name']}
+Client: {state['client_name']}
+Industry: {state['industry']}
+Your Company: {state.get('company_name', 'TechCorp')}
+
+Client's Key Pain Points:
+{chr(10).join(analyzed.get('pain_points_inferred', ['Not specified'])[:5])}
+
+Client's Business Objectives:
+{chr(10).join(analyzed.get('business_objectives', ['Not specified'])[:5])}
+
+Your Company's Capabilities (from evidence):
+{evidence_summary}
+
+Existing Value Proposition:
+{value_prop.get('main_proposition', 'Not specified')}
+
+Generate a strategic competitive positioning analysis as JSON:
+{{
+    "win_themes": [
+        {{
+            "theme": "Theme name (e.g., 'Proven Industry Expertise')",
+            "rationale": "Why this theme resonates with the client",
+            "proof_points": ["Specific evidence point 1", "Evidence point 2"],
+            "client_benefit": "How this benefits the client specifically"
+        }}
+    ],
+    "key_differentiators": [
+        {{
+            "differentiator": "What makes you different",
+            "vs_competition": "How this compares to typical competitors",
+            "quantified_value": "Specific metric or outcome (e.g., '30% faster delivery')"
+        }}
+    ],
+    "positioning_statement": "A single compelling sentence that captures your unique value for this client",
+    "recommended_emphasis": ["Key point 1 to emphasize throughout proposal", "Key point 2"],
+    "risks_to_address": ["Potential client concern 1", "Concern 2"]
+}}
+
+Generate 3-5 win themes and 3-4 differentiators. Be SPECIFIC and QUANTIFIED where possible.
+Return ONLY valid JSON."""
+
+        response = await vertex_client.generate_text(
+            prompt=positioning_prompt,
+            system_prompt="You are a senior strategy consultant specializing in competitive positioning and win strategy. Be specific, quantified, and client-focused.",
+            temperature=0.4,
+            generation_config={
+                "responseMimeType": "application/json",
+                "maxOutputTokens": 3000,
+            }
+        )
+        
+        json_str = response.strip()
+        if json_str.startswith("```json"):
+            json_str = json_str[7:]
+        if json_str.startswith("```"):
+            json_str = json_str[3:]
+        if json_str.endswith("```"):
+            json_str = json_str[:-3]
+        
+        positioning_data = json.loads(json_str.strip())
+        
+        return {
+            **state,
+            "win_themes": positioning_data.get("win_themes", []),
+            "competitive_positioning": positioning_data,
+            "status": "positioning_complete"
+        }
+    
+    except Exception as e:
+        return {
+            **state,
+            "errors": [f"Competitive positioning error: {str(e)}"],
+            "win_themes": [],
+            "competitive_positioning": {},
+            "status": "positioning_failed"
+        }
+
+
+async def executive_summary_optimizer(state: WorkflowState) -> WorkflowState:
+    """
+    Executive Summary Optimizer: Rewrites executive summary using 
+    Situation-Complication-Resolution (SCR) framework for maximum impact.
+    """
+    try:
+        vertex_client = get_vertex_client()
+        sections = state.get("sections", [])
+        positioning = state.get("competitive_positioning", {})
+        win_themes = state.get("win_themes", [])
+        analyzed = state.get("analyzed_requirements", {})
+        
+        # Find the executive summary section
+        exec_summary_idx = None
+        exec_summary_content = ""
+        for i, section in enumerate(sections):
+            if "executive" in section.get("title", "").lower() and "summary" in section.get("title", "").lower():
+                exec_summary_idx = i
+                exec_summary_content = section.get("content", "")
+                break
+        
+        if exec_summary_idx is None:
+            # No executive summary found, skip optimization
+            return {
+                **state,
+                "executive_summary_optimized": False,
+                "status": "exec_summary_not_found"
+            }
+        
+        # Build win themes summary
+        themes_summary = "\n".join([
+            f"- {t.get('theme', '')}: {t.get('rationale', '')}"
+            for t in win_themes[:3]
+        ])
+        
+        optimization_prompt = f"""You are a senior partner at a top-tier consulting firm (McKinsey/Bain/BCG).
+Rewrite this executive summary using the SITUATION-COMPLICATION-RESOLUTION (SCR) framework.
+
+Project: {state['project_name']}
+Client: {state['client_name']}
+Industry: {state['industry']}
+Your Company: {state.get('company_name', 'TechCorp')}
+
+CURRENT EXECUTIVE SUMMARY:
+{exec_summary_content}
+
+KEY WIN THEMES TO INCORPORATE:
+{themes_summary}
+
+POSITIONING STATEMENT:
+{positioning.get('positioning_statement', 'Not available')}
+
+CLIENT'S KEY PAIN POINTS:
+{chr(10).join(analyzed.get('pain_points_inferred', [])[:3])}
+
+REWRITE REQUIREMENTS:
+1. **SITUATION** (2-3 sentences): Acknowledge the client's current state and strategic context
+2. **COMPLICATION** (2-3 sentences): Articulate the challenges and urgency they face
+3. **RESOLUTION** (3-4 sentences): Present your solution as the clear answer, with specific outcomes
+
+STYLE REQUIREMENTS:
+- Use confident, authoritative language ("We will deliver..." not "We hope to...")
+- Include at least ONE quantified outcome (percentage, timeframe, or metric)
+- Make the client the hero of the story
+- Be concise but impactful (250-350 words maximum)
+- End with a compelling call to action
+
+Write the optimized executive summary as plain text. No JSON, no markdown headers."""
+
+        optimized_content = await vertex_client.generate_text(
+            prompt=optimization_prompt,
+            system_prompt="You are a McKinsey senior partner writing executive summaries. Your writing is crisp, confident, and client-focused. You never use filler words or vague language.",
+            temperature=0.5
+        )
+        
+        # Update the executive summary section
+        updated_sections = []
+        for i, section in enumerate(sections):
+            if i == exec_summary_idx:
+                updated_section = {
+                    **section,
+                    "content": optimized_content.strip(),
+                    "word_count": len(optimized_content.split()),
+                    "status": "ai-optimized"
+                }
+                updated_sections.append(updated_section)
+            else:
+                updated_sections.append(section)
+        
+        return {
+            **state,
+            "sections": updated_sections,
+            "executive_summary_optimized": True,
+            "status": "exec_summary_optimized"
+        }
+    
+    except Exception as e:
+        return {
+            **state,
+            "errors": [f"Executive summary optimizer error: {str(e)}"],
+            "executive_summary_optimized": False,
+            "status": "exec_summary_optimization_failed"
+        }
+
+
+async def compliance_checker_agent(state: WorkflowState) -> WorkflowState:
+    """
+    Compliance Checker Agent: Verifies all RFP requirements are addressed.
+    Generates a compliance matrix and identifies gaps.
+    """
+    try:
+        vertex_client = get_vertex_client()
+        requirements = state.get("requirements", [])
+        sections = state.get("sections", [])
+        
+        # Combine all section content for analysis
+        all_content = "\n\n".join([
+            f"=== {s.get('title', '')} ===\n{s.get('content', '')}"
+            for s in sections
+        ])
+        
+        # Prepare requirements list
+        requirements_list = "\n".join([
+            f"{i+1}. [{r.get('category', 'general').upper()}] {r.get('title', '')}: {r.get('description', '')[:150]}"
+            for i, r in enumerate(requirements[:30])
+        ])
+        
+        compliance_prompt = f"""Analyze whether this proposal addresses all the RFP requirements.
+
+REQUIREMENTS TO CHECK:
+{requirements_list}
+
+PROPOSAL CONTENT:
+{all_content[:8000]}
+
+For each requirement, determine if it is:
+- FULLY_ADDRESSED: Requirement is clearly and completely addressed
+- PARTIALLY_ADDRESSED: Requirement is mentioned but not fully covered
+- NOT_ADDRESSED: Requirement is not mentioned or addressed
+
+Return a JSON compliance report:
+{{
+    "compliance_matrix": [
+        {{
+            "requirement_index": 1,
+            "requirement_title": "Requirement title",
+            "status": "FULLY_ADDRESSED|PARTIALLY_ADDRESSED|NOT_ADDRESSED",
+            "evidence": "Quote or reference from proposal that addresses this",
+            "recommendation": "If not fully addressed, what should be added"
+        }}
+    ],
+    "overall_compliance_score": 0-100,
+    "critical_gaps": ["List of critical requirements not addressed"],
+    "recommendations": ["Top 3 recommendations to improve compliance"]
+}}
+
+Be thorough but practical. Focus on the most important requirements.
+Return ONLY valid JSON."""
+
+        response = await vertex_client.generate_text(
+            prompt=compliance_prompt,
+            system_prompt="You are a proposal compliance auditor. Be thorough and identify any gaps in requirement coverage.",
+            temperature=0.3,
+            generation_config={
+                "responseMimeType": "application/json",
+                "maxOutputTokens": 4000,
+            }
+        )
+        
+        json_str = response.strip()
+        if json_str.startswith("```json"):
+            json_str = json_str[7:]
+        if json_str.startswith("```"):
+            json_str = json_str[3:]
+        if json_str.endswith("```"):
+            json_str = json_str[:-3]
+        
+        compliance_data = json.loads(json_str.strip())
+        
+        return {
+            **state,
+            "compliance_status": compliance_data,
+            "status": "compliance_check_complete"
+        }
+    
+    except Exception as e:
+        return {
+            **state,
+            "errors": [f"Compliance checker error: {str(e)}"],
+            "compliance_status": {},
+            "status": "compliance_check_failed"
+        }
+
+
+async def final_polish_agent(state: WorkflowState) -> WorkflowState:
+    """
+    Final Polish Agent: Ensures professional consistency across all sections.
+    Checks terminology, tone, and flow.
+    """
+    try:
+        vertex_client = get_vertex_client()
+        sections = state.get("sections", [])
+        tone = state.get("tone", "professional")
+        company_name = state.get("company_name", "TechCorp")
+        
+        polished_sections = []
+        
+        for section in sections:
+            section_content = section.get("content", "")
+            section_title = section.get("title", "")
+            
+            # Skip if content is too short
+            if len(section_content) < 100:
+                polished_sections.append(section)
+                continue
+            
+            polish_prompt = f"""Polish this proposal section for professional consistency.
+
+SECTION: {section_title}
+
+CONTENT:
+{section_content}
+
+REQUIREMENTS:
+1. Ensure consistent use of company name: "{company_name}"
+2. Replace any passive voice with active voice where appropriate
+3. Ensure all acronyms are defined on first use
+4. Maintain {tone} tone throughout
+5. Remove any filler words (e.g., "basically", "essentially", "in order to")
+6. Ensure confident language ("will" instead of "would", "can" instead of "could")
+7. Fix any grammatical errors
+
+IMPORTANT:
+- Preserve the original meaning and structure
+- Do not add new information
+- Keep the same approximate length
+- Return ONLY the polished content, no commentary
+
+Return the polished section content as plain text."""
+
+            polished_content = await vertex_client.generate_text(
+                prompt=polish_prompt,
+                system_prompt="You are a professional editor specializing in business proposals. Polish content for clarity and professionalism without changing the meaning.",
+                temperature=0.3
+            )
+            
+            polished_sections.append({
+                **section,
+                "content": polished_content.strip(),
+                "word_count": len(polished_content.split()),
+                "status": "polished"
+            })
+            
+            # Rate limiting
+            await asyncio.sleep(1.0)
+        
+        return {
+            **state,
+            "sections": polished_sections,
+            "status": "polish_complete"
+        }
+    
+    except Exception as e:
+        return {
+            **state,
+            "errors": [f"Final polish error: {str(e)}"],
+            "status": "polish_failed"
+        }
+
+
 def should_continue(state: WorkflowState) -> str:
     """Determine if workflow should continue or end."""
     status = state.get("status", "")
@@ -741,7 +1137,7 @@ def should_continue(state: WorkflowState) -> str:
 
 
 def create_proposal_workflow(db) -> StateGraph:
-    """Create the enhanced LangGraph workflow for proposal generation."""
+    """Create the enhanced LangGraph workflow for proposal generation with industry-grade agents."""
     workflow = StateGraph(WorkflowState)
     
     # Add all agents as nodes
@@ -753,6 +1149,10 @@ def create_proposal_workflow(db) -> StateGraph:
         return await section_planner_agent(state, db)
     
     workflow.add_node("plan_sections", section_planner_wrapper)
+    
+    # === NEW: Competitive Positioning Agent (after planning, before writing) ===
+    workflow.add_node("competitive_positioning", competitive_positioning_agent)
+    
     workflow.add_node("write_content", content_writer_agent)
     
     # Case study linker needs db, so we create a wrapper with closure
@@ -763,20 +1163,47 @@ def create_proposal_workflow(db) -> StateGraph:
     workflow.add_node("review_quality", quality_reviewer_agent)
     workflow.add_node("enhance", enhancement_agent)
     
-    # Define the workflow path - matches UI steps
+    # === NEW: Industry-Grade Agents ===
+    workflow.add_node("executive_summary_optimizer", executive_summary_optimizer)
+    workflow.add_node("compliance_checker", compliance_checker_agent)
+    workflow.add_node("final_polish", final_polish_agent)
+    
+    # Define the workflow path - ENHANCED PIPELINE
     # Step 1: Analyzing RFP requirements
     workflow.set_entry_point("analyze_requirements")
+    
     # Step 2: Processing knowledge base
     workflow.add_edge("analyze_requirements", "research")
+    
     # Step 3: Planning sections
     workflow.add_edge("research", "plan_sections")
-    # Step 3: Generating proposal sections
-    workflow.add_edge("plan_sections", "write_content")
+    
+    # Step 3.5: NEW - Competitive positioning (win themes, differentiators)
+    workflow.add_edge("plan_sections", "competitive_positioning")
+    
+    # Step 4: Generating proposal sections (now informed by positioning)
+    workflow.add_edge("competitive_positioning", "write_content")
+    
+    # Step 5: Link case studies
     workflow.add_edge("write_content", "link_case_studies")
+    
+    # Step 6: Quality review
     workflow.add_edge("link_case_studies", "review_quality")
-    # Step 4: Finalizing (review and enhance)
+    
+    # Step 7: Generate AI suggestions for enhancement
     workflow.add_edge("review_quality", "enhance")
-    workflow.add_edge("enhance", END)
+    
+    # Step 8: NEW - Optimize Executive Summary with SCR framework
+    workflow.add_edge("enhance", "executive_summary_optimizer")
+    
+    # Step 9: NEW - Compliance check (verify all requirements addressed)
+    workflow.add_edge("executive_summary_optimizer", "compliance_checker")
+    
+    # Step 10: NEW - Final polish (consistency, tone, grammar)
+    workflow.add_edge("compliance_checker", "final_polish")
+    
+    # End workflow
+    workflow.add_edge("final_polish", END)
     
     return workflow.compile()
 
@@ -834,7 +1261,12 @@ async def run_proposal_workflow(
         "template_id": template_id,
         "linked_case_studies": [],
         "value_proposition": value_proposition,
-        "company_name": company_name
+        "company_name": company_name,
+        # NEW: Industry-grade fields
+        "win_themes": [],
+        "competitive_positioning": {},
+        "compliance_status": {},
+        "executive_summary_optimized": False
     }
     
     workflow = create_proposal_workflow(db)

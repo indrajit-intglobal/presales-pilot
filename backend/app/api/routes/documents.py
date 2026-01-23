@@ -79,7 +79,8 @@ async def upload_document(
         action="upload",
         target_type="document",
         target_id=document_id,
-        description=f"Uploaded document: {file.filename}"
+        description=f"Uploaded document: {file.filename}",
+        metadata={"project_id": project_id}
     )
     
     return DocumentUploadResponse(
@@ -228,7 +229,8 @@ async def delete_document(
         action="delete",
         target_type="document",
         target_id=document_id,
-        description=f"Deleted document: {document.get('name', '')}"
+        description=f"Deleted document: {document.get('name', '')}",
+        metadata={"project_id": document.get("project_id")}
     )
     
     db["documents"].delete_one({"_id": document_id})
