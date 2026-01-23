@@ -234,6 +234,13 @@ async def generate_proposal(
         }
         sections_with_suggestions.append(section_data)
     
+    # Calculate version number (same logic as manual draft creation)
+    latest_draft = db["drafts"].find_one(
+        {"project_id": request.project_id},
+        sort=[("version", -1)]
+    )
+    new_version = (latest_draft.get("version", 0) + 1) if latest_draft else 1
+    
     draft_doc = {
         "_id": draft_id,
         "project_id": request.project_id,
@@ -241,13 +248,15 @@ async def generate_proposal(
         "content": None,
         "sections_json": sections_with_suggestions,
         "status": "draft",
-        "version": 1,
+        "version": new_version,
         "word_count": proposal_data.get("total_word_count", 0),
         "confidence_score": proposal_data.get("confidence_score"),
         "linked_case_studies": proposal_data.get("linked_case_studies", []),
         "feedback": None,
         "submitted_at": None,
         "reviewed_at": None,
+        "owner_id": current_user["sub"],
+        "owner_name": current_user.get("name", current_user.get("email", "Unknown")),
         "created_at": now,
         "updated_at": now,
     }

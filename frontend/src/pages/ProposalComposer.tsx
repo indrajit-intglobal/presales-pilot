@@ -245,11 +245,14 @@ export default function ProposalComposerPage() {
         return;
       }
 
-      if (data && data.draft_id) {
-        setDraftId(data.draft_id);
+      // Backend wraps payload in AIResponse: { success, data: { draft_id, sections, ... } }
+      const responseData = (data as any)?.data;
 
-        if (data.sections && Array.isArray(data.sections)) {
-          const mappedSections = data.sections.map((s: any, idx: number) => ({
+      if (responseData && responseData.draft_id) {
+        setDraftId(responseData.draft_id);
+
+        if (responseData.sections && Array.isArray(responseData.sections)) {
+          const mappedSections = responseData.sections.map((s: any, idx: number) => ({
             id: s.id || String(idx),
             title: s.title || 'Untitled Section',
             content: s.content || '',
@@ -882,6 +885,7 @@ export default function ProposalComposerPage() {
                           onChange={(e) => handleContentChange(e.target.value)}
                           placeholder="Start writing your proposal section..."
                           className="min-h-[500px] border-0 resize-none focus-visible:ring-0 text-base leading-relaxed p-6"
+                          disabled={isLocked || isManager}
                         />
                       )}
 

@@ -324,6 +324,9 @@ async def content_writer_agent(state: WorkflowState) -> WorkflowState:
         
         # Prepare value proposition context if available
         value_prop = state.get("value_proposition", {})
+        # Ensure value_prop is a dict, not a string or None
+        if not isinstance(value_prop, dict):
+            value_prop = {}
         value_prop_context = ""
         if value_prop:
             vp_parts = []
@@ -446,9 +449,9 @@ Return only the section content as plain text (no markdown, no JSON)."""
                 "status": "ai-generated"
             })
             
-            # Rate limiting between sections
+            # Rate limiting between sections - increased to prevent 429 errors
             if i < len(sections_planned) - 1:
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(2.0)
         
         return {
             **state,
