@@ -266,7 +266,7 @@ export default function DashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="animate-slide-up">
           <h1 className="text-3xl font-bold text-foreground">
-            Welcome back, {user?.name.split(' ')[0]} 👋
+            Welcome back, {user?.name.split(' ')[0]}
           </h1>
           <p className="text-muted-foreground mt-2">
             Here's what's happening with your proposals today.

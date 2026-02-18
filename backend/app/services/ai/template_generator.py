@@ -42,7 +42,7 @@ async def generate_template_sections(name: str, description: str) -> List[Dict[s
             prompt=prompt,
             system_prompt=TEMPLATE_SYSTEM_PROMPT,
             temperature=0.7,
-            max_tokens=2048
+            max_tokens=4096
         )
         
         # Clean up response to ensure valid JSON

@@ -130,7 +130,7 @@ export default function ProjectDetailPage() {
   const [showChat, setShowChat] = useState(false);
   const [isGeneratingProposal, setIsGeneratingProposal] = useState(false);
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState('standard');
+  const [selectedTemplate, setSelectedTemplate] = useState('');
   const [generationStep, setGenerationStep] = useState(0);
   const [showGenerationProgress, setShowGenerationProgress] = useState(false);
   const [generatedDraftId, setGeneratedDraftId] = useState<string | null>(null);
@@ -460,7 +460,7 @@ export default function ProjectDetailPage() {
       setIsGeneratingProposal(false);
       setGenerationStep(0);
     }
-  }, [id, navigate]);
+  }, [id, navigate, selectedTemplate]);
 
   // Progress modal is now driven by the real backend call in handleStartDraft.
 

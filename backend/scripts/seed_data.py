@@ -312,6 +312,224 @@ def seed_templates(db: Database):
     print("✓ Seeded template with sections")
 
 
+def seed_generic_proposal_template(db: Database):
+    """Seed the Generic Business Proposal template (19 sections) for Software Dev / System Integration projects."""
+    template_id = "template-2"
+    existing = db["templates"].find_one({"_id": template_id})
+    if existing is not None:
+        print("✓ Generic Business Proposal template already seeded")
+        return
+
+    now = datetime.utcnow()
+    sections = [
+        {
+            "id": "gbp-sec-0", "order": 0,
+            "title": "Cover Page",
+            "content": (
+                "Business Proposal cover with project name, client name, version number, date, "
+                "presented by company details (name, tagline, website, email, phone), "
+                "and a Statement of Confidentiality, Acknowledgment, Disclaimer, and Document Version Control table."
+            ),
+            "placeholders": [
+                "{{project_name}}", "{{client_name}}", "{{company_name}}",
+                "{{version}}", "{{date}}", "{{company_website}}",
+                "{{company_email}}", "{{company_phone}}"
+            ],
+        },
+        {
+            "id": "gbp-sec-1", "order": 1,
+            "title": "Executive Summary",
+            "content": (
+                "High-level summary including background of the project, current challenges faced by the client, "
+                "proposed solution overview, key benefits, and major changes if this is a revision proposal."
+            ),
+            "placeholders": ["{{client_name}}", "{{project_name}}", "{{company_name}}"],
+        },
+        {
+            "id": "gbp-sec-2", "order": 2,
+            "title": "Project Objective",
+            "content": (
+                "Clearly define the primary objective, business goals, operational improvements, "
+                "automation/efficiency goals, and compliance requirements. "
+                "Include a Platform Overview subsection describing user-facing applications (Mobile/Web/Admin), "
+                "automation flows, reporting features, notification systems, and security & compliance."
+            ),
+            "placeholders": ["{{project_name}}", "{{client_name}}"],
+        },
+        {
+            "id": "gbp-sec-3", "order": 3,
+            "title": "Scope of Work",
+            "content": (
+                "Define in-scope modules, roles & responsibilities, user types, and system workflows in a structured manner. "
+                "Include a User Roles & Responsibilities table with columns: Role, Responsibilities, Platform Access. "
+                "Example roles: End User, Admin, Operations, Super Admin."
+            ),
+            "placeholders": ["{{project_name}}"],
+        },
+        {
+            "id": "gbp-sec-4", "order": 4,
+            "title": "Functional Requirements",
+            "content": (
+                "Structure as a Feature Matrix table with columns: Req ID, Feature, Description, Technical Logic, Priority. "
+                "Include requirements such as Create Request, View Requests, Cancel Request, etc. "
+                "Each requirement must have a unique ID (FR-001, FR-002, ...) and priority (Must/Should/Could)."
+            ),
+            "placeholders": ["{{project_name}}"],
+        },
+        {
+            "id": "gbp-sec-5", "order": 5,
+            "title": "Integration Scenarios",
+            "content": (
+                "Describe all third-party integrations including: External System Integration (API-based integration, "
+                "data format expectations, billing system integration, notification gateway integration) and "
+                "Data Transmission details (frequency, trigger mechanism, error handling, retry mechanism, audit logs)."
+            ),
+            "placeholders": ["{{project_name}}"],
+        },
+        {
+            "id": "gbp-sec-6", "order": 6,
+            "title": "Client Dependencies",
+            "content": (
+                "List all items required from the client: API documentation, test environment, area master data, "
+                "pricing rules, notification templates, role mapping, security access credentials."
+            ),
+            "placeholders": ["{{client_name}}"],
+        },
+        {
+            "id": "gbp-sec-7", "order": 7,
+            "title": "Assumptions",
+            "content": (
+                "Project-Specific Assumptions: scope limited to specific modules, cloud infrastructure provisioned, "
+                "APIs accessible, network stable, no hardware installation included. "
+                "General Terms: single point of contact, working hours, communication tools, support process."
+            ),
+            "placeholders": ["{{project_name}}", "{{client_name}}"],
+        },
+        {
+            "id": "gbp-sec-8", "order": 8,
+            "title": "Exclusions",
+            "content": (
+                "Out of scope items presented as a table with columns: Item, Description. "
+                "Common exclusions: Invoice Generation (only data export), Hardware Installation, "
+                "Multi-language support (English only), Legacy Modifications."
+            ),
+            "placeholders": ["{{project_name}}"],
+        },
+        {
+            "id": "gbp-sec-9", "order": 9,
+            "title": "Platform Specification",
+            "content": (
+                "Table format with columns: Platform, OS, Browser, Version. "
+                "Cover Android (12+, Mobile Only), iOS (15+, Mobile Only), "
+                "Web (Chrome, Safari, Edge — Latest 3 Versions)."
+            ),
+            "placeholders": ["{{project_name}}"],
+        },
+        {
+            "id": "gbp-sec-10", "order": 10,
+            "title": "Technology Stack",
+            "content": (
+                "Table format with columns: Technology, Purpose, Rationale. "
+                "Cover Backend (API & Business Logic — Scalable), Database (Data storage — Secure), "
+                "Frontend (Web dashboard — Interactive), Mobile (Android/iOS — Native performance)."
+            ),
+            "placeholders": ["{{project_name}}"],
+        },
+        {
+            "id": "gbp-sec-11", "order": 11,
+            "title": "Project Execution Plan",
+            "content": (
+                "Development Methodology: Agile Scrum (Sprint Planning, Daily Standups, Sprint Review, "
+                "Sprint Retrospective, Product Backlog, Sprint Backlog). "
+                "QA Process: Requirement Analysis, Test Plan Preparation, Test Case Design, Build Testing, "
+                "Defect Logging, Regression Testing, UAT & Sign-off."
+            ),
+            "placeholders": ["{{project_name}}", "{{company_name}}"],
+        },
+        {
+            "id": "gbp-sec-12", "order": 12,
+            "title": "Team Composition",
+            "content": (
+                "Table format with columns: Role, Responsibility. "
+                "Include: Project Manager (Timeline & Delivery), Tech Lead (Architecture), "
+                "Backend Dev (APIs), Frontend Dev (Web), Mobile Dev (Android/iOS), QA Engineer (Testing)."
+            ),
+            "placeholders": ["{{company_name}}"],
+        },
+        {
+            "id": "gbp-sec-13", "order": 13,
+            "title": "Deliverables",
+            "content": (
+                "List all deliverables: Mobile Application (Android/iOS), Admin Web Portal, Backend APIs, "
+                "Integration Modules, Reporting Module, Documentation, Deployment Support."
+            ),
+            "placeholders": ["{{project_name}}"],
+        },
+        {
+            "id": "gbp-sec-14", "order": 14,
+            "title": "Commercials & Payment Terms",
+            "content": (
+                "Time & Cost Estimation table (Phase, Timeline, Cost) covering Design, Development, UAT, Go-Live. "
+                "Payment Milestones table (Milestone, %): Advance 30%, Design Completion 20%, "
+                "Development 50% — 20%, Development Completion 20%, UAT & Go Live 10%."
+            ),
+            "placeholders": ["{{project_name}}", "{{client_name}}"],
+        },
+        {
+            "id": "gbp-sec-15", "order": 15,
+            "title": "Change Management",
+            "content": (
+                "All scope changes must follow: Formal Change Request Form, Impact Analysis (Cost & Timeline), "
+                "Client Approval, Signed Confirmation. Include Change Request Template fields: "
+                "Project Name, Change No, Requested By, Description, Scope/Cost/Timeline Impact, Approval Signatures."
+            ),
+            "placeholders": ["{{project_name}}", "{{client_name}}"],
+        },
+        {
+            "id": "gbp-sec-16", "order": 16,
+            "title": "Governance Model",
+            "content": (
+                "Communication Plan table (Type, Frequency, Owner): "
+                "Weekly Status Report (Weekly, PM), Demo (Monthly, Tech Lead), "
+                "Governance Meeting (Monthly, Stakeholders)."
+            ),
+            "placeholders": ["{{project_name}}", "{{company_name}}"],
+        },
+        {
+            "id": "gbp-sec-17", "order": 17,
+            "title": "Ownership & Escalation",
+            "content": (
+                "Ownership of Work: Client retains data/deliverable ownership, source code handover post payment, "
+                "no IP claim by development team. "
+                "Escalation Matrix table (Level, Role, Contact): "
+                "L1 Project Manager, L2 Delivery Manager, L3 Account Manager, L4 Director."
+            ),
+            "placeholders": ["{{client_name}}", "{{company_name}}"],
+        },
+        {
+            "id": "gbp-sec-18", "order": 18,
+            "title": "Annexure",
+            "content": (
+                "Supporting documents: SOP — Development Methodology, QA Process, "
+                "Technical Architecture, Contact Information."
+            ),
+            "placeholders": ["{{company_name}}"],
+        },
+    ]
+
+    doc = {
+        "_id": template_id,
+        "name": "Generic Business Proposal",
+        "description": "Comprehensive long-form business proposal template for Software Development / System Integration projects. Covers 19 sections from Cover Page through Annexure.",
+        "industry": None,
+        "sections": sections,
+        "created_at": now,
+        "updated_at": now,
+    }
+    db["templates"].insert_one(doc)
+    print("✓ Seeded Generic Business Proposal template (19 sections)")
+
+
 def main():
     """Run all seed functions."""
     print("\n🌱 Seeding PresalePilot database...\n")
@@ -324,6 +542,7 @@ def main():
         seed_requirements(db)
         seed_case_studies(db)
         seed_templates(db)
+        seed_generic_proposal_template(db)
         
         print("\n✅ Database seeding complete!\n")
         print("Demo credentials:")

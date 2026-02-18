@@ -44,6 +44,7 @@ class WorkflowState(TypedDict):
     competitive_positioning: Dict[str, Any]  # Differentiators and positioning
     compliance_status: Dict[str, Any]  # Requirement compliance tracking
     executive_summary_optimized: bool  # Flag for executive summary optimization
+    template_sections: List[str]  # Section titles from selected template
 
 
 class AgentType(str, Enum):
@@ -271,7 +272,8 @@ For each section, provide BRIEF planning (keep content compact):
   ]
 }}
 
-IMPORTANT: Keep word_count_target between 200-300 words per section for compact output.
+IMPORTANT: You MUST generate a plan entry for EVERY section listed above ({len(sections_to_plan)} sections total). Do NOT merge, skip, or omit any section.
+Keep word_count_target between 200-400 words per section.
 Return ONLY valid JSON."""
 
         response = await vertex_client.generate_text(
@@ -280,7 +282,7 @@ Return ONLY valid JSON."""
             temperature=0.4,
             generation_config={
                 "responseMimeType": "application/json",
-                "maxOutputTokens": 2048,
+                "maxOutputTokens": 8192,
             }
         )
         
@@ -320,11 +322,16 @@ async def content_writer_agent(state: WorkflowState) -> WorkflowState:
         
         sections_planned = section_plan.get("sections", [])
         if not sections_planned:
-            sections_planned = [{"title": title} for title in [
-                "Executive Summary", "Company Overview", "Understanding of Requirements",
-                "Proposed Solution", "Technical Approach", "Project Timeline",
-                "Team & Resources", "Pricing & Investment"
-            ]]
+            # Use template sections from state if available (populated by run_proposal_workflow)
+            template_section_titles = state.get("template_sections", [])
+            if template_section_titles:
+                sections_planned = [{"title": title} for title in template_section_titles]
+            else:
+                sections_planned = [{"title": title} for title in [
+                    "Executive Summary", "Company Overview", "Understanding of Requirements",
+                    "Proposed Solution", "Technical Approach", "Project Timeline",
+                    "Team & Resources", "Pricing & Investment"
+                ]]
         
         # Prepare evidence summary
         evidence_summary = "\n\n".join([
@@ -1239,6 +1246,18 @@ async def run_proposal_workflow(
     except Exception:
         pass
     
+    # Pre-fetch template section titles so they're available throughout the workflow
+    template_section_titles = []
+    if template_id:
+        try:
+            template = db["templates"].find_one({"_id": template_id})
+            if template and template.get("sections"):
+                template_section_titles = [
+                    s.get("title", "") for s in template.get("sections", []) if s.get("title")
+                ]
+        except Exception:
+            pass
+    
     initial_state: WorkflowState = {
         "project_id": project_id,
         "project_name": project_name,
@@ -1266,8 +1285,17 @@ async def run_proposal_workflow(
         "win_themes": [],
         "competitive_positioning": {},
         "compliance_status": {},
-        "executive_summary_optimized": False
+        "executive_summary_optimized": False,
+        "template_sections": template_section_titles,
     }
+    
+    import logging
+    _wf_logger = logging.getLogger(__name__)
+    _wf_logger.info(
+        "[WORKFLOW] Starting proposal workflow template_id=%s template_sections=%d",
+        template_id,
+        len(template_section_titles),
+    )
     
     workflow = create_proposal_workflow(db)
     
@@ -1302,7 +1330,7 @@ async def run_proposal_workflow(
         formatted_sections.append(formatted_section)
         
         # Limit to 10 sections max
-        if len(formatted_sections) >= 10:
+        if len(formatted_sections) >= 25:
             break
     
     return {

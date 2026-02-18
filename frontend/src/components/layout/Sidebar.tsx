@@ -104,7 +104,7 @@ export function Sidebar() {
       </nav>
 
       {/* AI Assistant Promo */}
-      {!collapsed && (
+      {/* {!collapsed && (
         <div className="p-3">
           <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/20 via-secondary/15 to-accent/10 border border-primary/20 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-radial from-primary/20 to-transparent rounded-full blur-2xl" />
@@ -125,7 +125,7 @@ export function Sidebar() {
             </div>
           </div>
         </div>
-      )}
+      )} */}
 
       {/* Collapse Toggle */}
       <div className="p-3 border-t border-sidebar-border">
